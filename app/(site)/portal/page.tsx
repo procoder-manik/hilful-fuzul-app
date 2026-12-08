@@ -10,6 +10,7 @@ import { PasswordForm } from './PasswordForm';
 import { EmailVerify } from './EmailVerify';
 import { decRow } from '@/lib/crypto';
 import { markNotificationsRead } from './actions';
+import { PushSetup } from '@/components/PushSetup';
 import { getSessionProfile, getSiteSettings } from '@/lib/settings';
 import { computeDues } from '@/lib/dues';
 import { getT } from '@/lib/lang';
@@ -97,9 +98,9 @@ export default async function Portal({ searchParams }: { searchParams: { welcome
             </div>
           )}
         {needVerify && <EmailVerify email={profile!.email!} />}
-        <div style={{ marginTop: 16 }}><Notifications list={notes} /></div>
+        <div style={{ marginTop: 16 }}><PushSetup /><Notifications list={notes} /></div>
         <div className="grid g2" style={{ marginTop: 16, alignItems: 'start' }}>
-          <ProfileEditor p={{ name: a.name, father_name: a.father_name, mother_name: a.mother_name, nid: a.nid, dob: a.dob, address: a.address, occupation: a.occupation, nominee: a.nominee, email: a.email, phone: a.phone, photo_url: a.photo_url }} />
+          <div id="edit"><ProfileEditor p={{ name: a.name, father_name: a.father_name, mother_name: a.mother_name, nid: a.nid, dob: a.dob, address: a.address, occupation: a.occupation, nominee: a.nominee, email: a.email, phone: a.phone, photo_url: a.photo_url }} /></div>
           <PasswordForm />
         </div>
       </section>
@@ -223,7 +224,7 @@ export default async function Portal({ searchParams }: { searchParams: { welcome
         <PasswordForm />
       </div>
 
-      <div style={{ marginTop: 16 }}>
+      <div id="edit" style={{ marginTop: 16, scrollMarginTop: 90 }}>
         <ProfileEditor p={{ name: member.name, father_name: member.father_name, mother_name: member.mother_name, nid: member.nid, dob: member.dob, address: member.address, occupation: member.occupation, nominee: member.nominee, email: member.email, phone: member.phone, photo_url: member.photo_url }} />
       </div>
     </section>
@@ -233,13 +234,13 @@ export default async function Portal({ searchParams }: { searchParams: { welcome
 function Header({ name, photo, line, badge, extra }: { name: string; photo: string | null; line: string; badge: React.ReactNode; extra?: React.ReactNode }) {
   return (
     <div className="pf-hero">
-      <div className="pf-av">{photo ? <img src={photo} alt="" /> : initials(name)}</div>
+      <a className="pf-av" href="#edit" aria-label="Edit photo">{photo ? <img src={photo} alt="" /> : initials(name)}<i aria-hidden="true">📷</i></a>
       <div className="pf-id">
         <h1>{name}</h1>
         <span className="pf-line">{line}</span>
         <div className="pf-badges">{badge}</div>
       </div>
-      <div className="pf-acts">{extra}<SignOut /></div>
+      <div className="pf-acts"><a className="btn pri" href="#edit">{getT()('✎ ছবি ও তথ্য এডিট', '✎ Edit photo & details')}</a>{extra}<SignOut /></div>
     </div>
   );
 }

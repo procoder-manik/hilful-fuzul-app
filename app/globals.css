@@ -1171,3 +1171,46 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:color-mix(in srgb
 @media (max-width:620px){.hv-lang .l-full{display:none}.hv-lang .l-short{display:inline}.hv-lang button{padding:4px 8px}}
 @media (max-width:480px){.hv .hv-cta{display:none}}
 .dash-third{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+
+/* ছবি বাছাই, ফুটারের অ্যাপ বাটন, প্রোফাইল */
+.photo-in{display:flex;align-items:center;gap:12px}
+.photo-pv{width:72px;height:72px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);font-size:1.4rem}
+.photo-pv img{width:100%;height:100%;object-fit:cover}
+.photo-in input{flex:1;min-width:0}
+a.pf-av{position:relative;text-decoration:none}
+a.pf-av i{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:.8rem;background:var(--surface);border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+a.pf-av img{border-radius:50%}
+.fv-lang{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.app-btn .ic{width:16px;height:16px}
+
+/* রিপোর্ট: প্রিন্ট ও এক্সপোর্ট */
+.exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px;margin-top:12px}
+.exp-grid>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:var(--surface2)}
+.exp-grid span{display:flex;gap:6px}
+.doc.rpt{max-width:1100px}
+.rpt h3{margin:16px 0 6px;font-size:14px}
+.rpt table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.4}
+.rpt th,.rpt td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}
+.rpt th{background:#eef2ee}
+.rpt td.num{text-align:right;white-space:nowrap}
+.rpt tr.sum td{font-weight:700;background:#f6f6f6}
+.rpt thead{display:table-header-group}
+.rpt tr{break-inside:avoid}
+@media print{.rpt .scroll{overflow:visible}}
+
+/* ফোনে অ্যাডমিন: টেবিলের প্রতিটি সারি একটি কার্ড, পাশে সরাতে হয় না */
+@media (max-width:620px){
+  .shell table.tbl.rc,.shell table.tbl.rc tbody,.shell table.tbl.rc tr,.shell table.tbl.rc td{display:block;width:100%;min-width:0}
+  .shell table.tbl.rc thead{display:none}
+  .shell table.tbl.rc tr{border:1px solid var(--hair);border-radius:14px;padding:6px 12px;margin-bottom:10px}
+  .shell table.tbl.rc td{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;border:0;padding:6px 0;text-align:right;white-space:normal}
+  .shell table.tbl.rc td::before{content:attr(data-l);color:var(--muted);font-size:.82rem;font-weight:600;text-align:left}
+  .shell table.tbl.rc td+td{border-top:1px dashed var(--hair)}
+  .shell main .grid[style*="1.2fr"]{grid-template-columns:1fr!important}
+  .shell main .btn.sm{min-height:38px}
+}
+.push{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0}
+.nb-pop .push{padding:10px;border-top:1px solid var(--hair)}
+.nb-pop[hidden]{display:none}
+.push .ic{width:16px;height:16px}
+@media (max-width:620px){.fbar .seg{flex-wrap:wrap;max-width:100%}.fbar .seg a{white-space:normal}}

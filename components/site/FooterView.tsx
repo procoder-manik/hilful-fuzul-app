@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Icon } from '../Icon';
 import { Logo } from '../Logo';
 import { LangToggle } from '../LangToggle';
+import { InstallButton } from '../InstallButton';
 import type { FooterCfg } from '@/lib/layoutcfg';
 import type { MenuNode } from '@/lib/menu';
 
@@ -31,7 +32,7 @@ export function FooterView({ cfg, lang, year, org, menus, contact }: Props) {
       {contact.whatsapp && <a href={`https://wa.me/88${contact.whatsapp.replace(/\D/g, '').replace(/^88/, '')}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
     </div>
   );
-  const langEl = cfg.showLang && <div className="fv-lang"><LangToggle /></div>;
+  const langEl = <div className="fv-lang">{cfg.showLang && <LangToggle />}<InstallButton label={t('অ্যাপ ডাউনলোড', 'Download app')} /></div>;
   const contactCol = cfg.showContact && (contact.phone || contact.email || contact.address) && (
     <div className="fv-col"><b>{t('যোগাযোগ', 'Contact')}</b>
       {contact.phone && <a href={`tel:${contact.phone}`}><Icon name="phone" /> {contact.phone}</a>}

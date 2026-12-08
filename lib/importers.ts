@@ -8,10 +8,16 @@ import type { Role } from './types';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Report = { total: number; valid: number; dup: number; errors: string[]; sample: string[]; inserted?: number };
 type Prep = { rows: Record<string, unknown>[]; dup: number; errors: string[]; sample: string[] };
-type Importer = { title: string; roles: Role[]; prepare: (sb: SupabaseClient, recs: Record<string, unknown>[]) => Promise<Prep>; table: string };
+type Importer = {
+  title: string; roles: Role[]; prepare: (sb: SupabaseClient, recs: Record<string, unknown>[]) => Promise<Prep>; table: string;
+  /** সাধারণ insert যথেষ্ট না হলে: সারি যোগ করে, কয়টি গেল ও কী ভুল হলো জানায় */
+  insert?: (sb: SupabaseClient, rows: Record<string, unknown>[]) => Promise<{ inserted: number; errors: string[] }>;
+};
 
 /* ---------- মান পড়া ---------- */
 const S = (v: unknown) => (v === null || v === undefined ? '' : v instanceof Date ? v.toISOString().slice(0, 10) : String(v)).trim();
+/** Excel সংখ্যা হিসেবে রাখলে নম্বরের শুরুর ০ হারায়; সেটি ফিরিয়ে দিই */
+const mobile = (v: unknown) => { const s = S(v); return normalizePhone(/^1\d{9}$/.test(s) ? `0${s}` : s); };
 const money = (v: unknown) => { const n = typeof v === 'number' ? v : Number(toEnDigits(S(v)).replace(/[৳,\s]|tk|taka/gi, '')); return Number.isFinite(n) ? n : NaN; };
 const yes = (v: unknown) => /^(হ্যাঁ|হা|yes|y|true|1|গোপন)$/i.test(S(v));
 export function date(v: unknown): string | null {
@@ -50,7 +56,7 @@ export const IMPORTERS: Record<string, Importer> = {
       const have = new Set((await fetchAll<{ phone: string }>((a, b) => sb.from('members').select('phone').range(a, b))).map((m) => m.phone));
       const out: Prep = { rows: [], dup: 0, errors: [], sample: [] };
       recs.forEach((r, i) => {
-        const name = S(r.name), phone = normalizePhone(S(r.phone));
+        const name = S(r.name), phone = mobile(r.phone);
         if (!name) return out.errors.push(`${line(i)}: নাম নেই`);
         if (!phone) return out.errors.push(`${line(i)}: মোবাইল নম্বর ঠিক নয় (${S(r.phone) || 'ফাঁকা'})`);
         if (have.has(phone)) { out.dup++; return; }
@@ -58,6 +64,7 @@ export const IMPORTERS: Record<string, Importer> = {
         if (!(monthly > 0)) return out.errors.push(`${line(i)}: মাসিক চাঁদা ঠিক নয়`);
         const email = S(r.email) ? normalizeEmail(S(r.email)) : null;
         const frozen = /স্থগিত|frozen/i.test(S(r.status_bn));
+        if (S(r.join_date) && !date(r.join_date)) return out.errors.push(`${line(i)}: যোগদানের তারিখ পড়া যায়নি (${S(r.join_date)})`);
         have.add(phone);
         out.rows.push({ name: name.slice(0, 120), phone, father_name: S(r.father_name) || null, mother_name: S(r.mother_name) || null, email, nid: S(r.nid) || null, dob: date(r.dob), address: S(r.address) || null, occupation: S(r.occupation) || null, nominee: S(r.nominee) || null, monthly_amount: monthly, join_date: date(r.join_date) ?? todayBD(), status: frozen ? 'frozen' : 'active', frozen_at: frozen ? todayBD() : null, verified_at: new Date().toISOString() });
         if (out.sample.length < 5) out.sample.push(`${name}, ${phone}, মাসিক ${monthly}`);
@@ -95,7 +102,7 @@ export const IMPORTERS: Record<string, Importer> = {
       const seen = new Set(pays.map((p) => `${p.member_id}|${p.type}|${p.for_month ?? ''}`)), rcs = new Set(pays.map((p) => p.receipt_no));
       const out: Prep = { rows: [], dup: 0, errors: [], sample: [] };
       recs.forEach((r, i) => {
-        const id = byNo.get(S(r.member_no).toUpperCase()) ?? byPhone.get(normalizePhone(S(r.phone)) ?? '#');
+        const id = byNo.get(S(r.member_no).toUpperCase()) ?? byPhone.get(mobile(r.phone) ?? '#');
         if (!id) return out.errors.push(`${line(i)}: সদস্য পাওয়া যায়নি (${S(r.member_no) || S(r.phone) || 'নম্বর নেই'})`);
         const t = S(r.type_bn) || 'মাসিক';
         const type = /ভর্তি|registration/i.test(t) ? 'registration' : /পুনঃ|reactivation/i.test(t) ? 'reactivation' : 'monthly';
@@ -103,6 +110,7 @@ export const IMPORTERS: Record<string, Importer> = {
         if (type === 'monthly' && !fm) return out.errors.push(`${line(i)}: কোন মাসের চাঁদা তা নেই (যেমন 2026-10)`);
         const amount = money(r.amount);
         if (!(amount > 0)) return out.errors.push(`${line(i)}: পরিমাণ ঠিক নয়`);
+        if (S(r.paid_on) && !date(r.paid_on)) return out.errors.push(`${line(i)}: জমার তারিখ পড়া যায়নি (${S(r.paid_on)})`);
         const rc = S(r.receipt_no).toUpperCase();
         const key = `${id}|${type}|${fm ?? ''}`;
         if ((type === 'monthly' && seen.has(key)) || (rc && rcs.has(rc))) { out.dup++; return; }
@@ -113,6 +121,49 @@ export const IMPORTERS: Record<string, Importer> = {
         if (out.sample.length < 5) out.sample.push(`${S(r.member_no) || S(r.phone)}, ${type === 'monthly' ? fm!.slice(0, 7) : t}, ${amount} টাকা`);
       });
       return out;
+    },
+  },
+  loans: {
+    title: 'করজে হাসানা', roles: ['admin', 'treasurer'], table: 'loans',
+    async prepare(sb, recs) {
+      const [mem, old] = await Promise.all([
+        fetchAll<{ id: string; member_no: string; phone: string; name: string }>((a, b) => sb.from('members').select('id, member_no, phone, name').range(a, b)),
+        fetchAll<{ member_id: string; issued_on: string; amount: number }>((a, b) => sb.from('loans').select('member_id, issued_on, amount').range(a, b)),
+      ]);
+      const byNo = new Map(mem.map((m) => [m.member_no.toUpperCase(), m])), byPhone = new Map(mem.map((m) => [m.phone, m]));
+      const seen = new Set(old.map((l) => `${l.member_id}|${l.issued_on}|${Number(l.amount)}`));
+      const out: Prep = { rows: [], dup: 0, errors: [], sample: [] };
+      recs.forEach((r, i) => {
+        const m = byNo.get(S(r.member_no).toUpperCase()) ?? byPhone.get(mobile(r.phone) ?? '#');
+        if (!m) return out.errors.push(`${line(i)}: সদস্য পাওয়া যায়নি (${S(r.member_no) || S(r.phone) || 'নম্বর নেই'})। আগে সদস্য ইমপোর্ট করুন`);
+        const amount = money(r.amount), issued = date(r.issued_on), term = money(r.term_months);
+        if (!(amount > 0)) return out.errors.push(`${line(i)}: পরিমাণ ঠিক নয়`);
+        if (!issued) return out.errors.push(`${line(i)}: প্রদানের তারিখ নেই বা পড়া যায়নি`);
+        if (![3, 6, 12].includes(term)) return out.errors.push(`${line(i)}: মেয়াদ ৩, ৬ বা ১২ মাস লিখুন`);
+        if (!S(r.guarantor_name)) return out.errors.push(`${line(i)}: জামিনদারের নাম নেই`);
+        const repaid = S(r.repaid) ? money(r.repaid) : 0;
+        if (!(repaid >= 0 && repaid <= amount)) return out.errors.push(`${line(i)}: ফেরতের অঙ্ক ঠিক নয়`);
+        const key = `${m.id}|${issued}|${amount}`;
+        if (seen.has(key)) { out.dup++; return; }
+        seen.add(key);
+        out.rows.push({ member_id: m.id, amount, issued_on: issued, term_months: term, mode: /কিস্তি|installment/i.test(S(r.mode_bn)) ? 'installment' : 'lump', guarantor_name: S(r.guarantor_name).slice(0, 120), guarantor_phone: mobile(r.guarantor_phone) ?? (S(r.guarantor_phone) || null), purpose: S(r.purpose) || null, repaid, line: line(i) });
+        if (out.sample.length < 5) out.sample.push(`${m.name}, ${amount} টাকা, ${issued}`);
+      });
+      return out;
+    },
+    // পুরোনো তারিখের ঋণ আগে, প্রতিটির সাথে তার ফেরত: তবেই "একসাথে একটি ঋণ" নিয়মে আটকায় না
+    async insert(sb, rows) {
+      const res = { inserted: 0, errors: [] as string[] };
+      for (const { repaid, line: at, ...loan } of [...rows].sort((a, b) => String(a.issued_on).localeCompare(String(b.issued_on))) as any[]) {
+        const { data, error } = await sb.from('loans').insert({ ...loan, due_on: loan.issued_on }).select('id, due_on').single();
+        if (error) { res.errors.push(`${at}: ${error.message}`); continue; }
+        res.inserted++;
+        if (repaid > 0) {
+          const { error: re } = await sb.from('loan_repayments').insert({ loan_id: data.id, amount: repaid, paid_on: data.due_on < todayBD() ? data.due_on : todayBD() });
+          if (re) res.errors.push(`${at}: ঋণ যোগ হয়েছে কিন্তু ফেরতের অঙ্ক যোগ হয়নি (${re.message})`);
+        }
+      }
+      return res;
     },
   },
   books: {

@@ -33,7 +33,11 @@ export async function runImport(_: ImportState, f: FormData): Promise<ImportStat
     if (mode === 'check' || !prep.rows.length) return { report, mode, unknown };
 
     let inserted = 0;
-    for (let i = 0; i < prep.rows.length; i += 200) {
+    if (imp.insert) {
+      const res = await imp.insert(supabase, prep.rows);
+      inserted = res.inserted;
+      report.errors.unshift(...res.errors);
+    } else for (let i = 0; i < prep.rows.length; i += 200) {
       const chunk = prep.rows.slice(i, i + 200);
       const { error } = await supabase.from(imp.table).insert(imp.table === 'members' ? chunk.map((r: Record<string, unknown>) => encRow(r)) : chunk);
       if (error) { report.errors.unshift(`সারি ${i + 1} থেকে ${i + chunk.length} যোগ করা যায়নি: ${error.message}`); continue; }

@@ -1,4 +1,5 @@
 'use server';
+import { pushToStaff } from '@/lib/push';
 import { redirect } from 'next/navigation';
 import { normalizeEmail, normalizePhone, isValidPassword, PASSWORD_HINT } from '@/lib/auth';
 import { errMsg, num, opt, str } from '@/lib/guard';
@@ -65,6 +66,7 @@ export async function registerAccount(_: RegisterState, f: FormData): Promise<Re
     }));
     if (error) throw error;
 
+    await pushToStaff(['admin', 'treasurer'], { title: 'নতুন সদস্যপদের আবেদন', body: `${name}, ${phone}`, url: '/admin/applications' });
     void sendVerifyCode(userId, email).catch(() => {});          // ইমেইলের মালিকানা যাচাইয়ের কোড
     const { data: s } = await admin.from('settings').select('org_name, short_name, reg_fee').eq('id', 1).single();
     await notify({ userId, kind: 'welcome', key: userId, email, phone, ...T.welcome({ name, org: s?.short_name || s?.org_name || 'সংগঠন', fee: Number(s?.reg_fee ?? 200) }) });

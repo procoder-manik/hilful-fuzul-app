@@ -1,3 +1,4 @@
+import { PhotoInput } from '@/components/PhotoInput';
 import { SignaturePad } from '../../_components/SignaturePad';
 import type { Member } from '@/lib/types';
 import { todayBD } from '@/lib/dates';
@@ -19,7 +20,7 @@ export function MemberFields({ m, isNew }: { m?: Partial<Member>; isNew?: boolea
         <label className="f"><span>মাসিক চাঁদা (৳) *<small className="en-hint">(Monthly dues)</small></span><input name="monthly_amount" type="number" min={10} defaultValue={v('monthly_amount') || 100} required list="fees" /></label>
         <label className="f"><span>যোগদানের তারিখ<small className="en-hint">(Joining date)</small></span><input name="join_date" type="date" defaultValue={v('join_date') || todayBD()} /></label>
         <label className="f"><span>নমিনির নাম ও সম্পর্ক<small className="en-hint">(Nominee name & relation)</small></span><input name="nominee" defaultValue={v('nominee')} /></label>
-        <label className="f"><span>ছবি {m?.photo_url ? '(বদলাতে চাইলে নতুন দিন)' : ''}</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+        <label className="f"><span>ছবি {m?.photo_url ? '(বদলাতে চাইলে নতুন দিন)' : ''}</span><PhotoInput current={m?.photo_url} /></label>
       </div>
       <datalist id="fees"><option value="50" /><option value="100" /><option value="200" /><option value="500" /><option value="1000" /></datalist>
       <label className="f"><span>ঠিকানা<small className="en-hint">(Address)</small></span><input name="address" defaultValue={v('address')} /></label>

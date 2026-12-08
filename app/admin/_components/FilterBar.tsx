@@ -41,6 +41,7 @@ export function FilterBar({ base, range, extra = {}, exportKind, search = 'ন�
         {exportKind && <div className="row" style={{ gap: 6, marginLeft: 'auto' }}>
           <a className="btn sm" href={exp('xlsx')} download>⬇ Excel</a>
           <a className="btn sm" href={exp('csv')} download>⬇ CSV</a>
+          <a className="btn sm" href={`/admin/print/report?${rangeQS(range, { ...extra, kind: exportKind })}`}>🖨 প্রিন্ট / PDF</a>
         </div>}
       </div>
       <div className="muted small">দেখাচ্ছে: {range.label}</div>

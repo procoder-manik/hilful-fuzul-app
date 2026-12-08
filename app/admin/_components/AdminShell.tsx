@@ -26,6 +26,21 @@ export function AdminShell({ role, roleLabel, name, org, alerts, pending, claime
   const [mini, setMini] = useState(false);
   useEffect(() => { setMini(localStorage.getItem('hf-side') === 'mini'); }, []);
   useEffect(() => setDrawer(false), [path]);
+  // ফোনে টেবিল কার্ড হয়ে দেখাতে প্রতিটি ঘরে তার কলামের নাম বসানো
+  useEffect(() => {
+    const main = document.querySelector('.shell main');
+    if (!main) return;
+    const label = () => main.querySelectorAll('table.tbl').forEach((table) => {
+      const heads = [...table.querySelectorAll('thead th')].map((th) => th.childNodes[0]?.textContent?.trim() ?? '');
+      if (!heads.length) return;
+      table.classList.add('rc');
+      table.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => td.setAttribute('data-l', (td as HTMLTableCellElement).colSpan > 1 ? '' : heads[i] ?? '')));
+    });
+    label();
+    const watch = new MutationObserver(label);
+    watch.observe(main, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [path]);
   const toggleMini = () => setMini((m) => { localStorage.setItem('hf-side', m ? 'full' : 'mini'); return !m; });
 
   const best = activeHref(path);

@@ -1,6 +1,8 @@
 'use client';
+import { useState } from 'react';
 import { ActionForm, Submit } from '@/app/admin/_components/ActionForm';
 import { useT } from '@/components/LangProvider';
+import { PhotoInput } from '@/components/PhotoInput';
 import { updateMyProfile } from './actions';
 
 export type ProfileData = {
@@ -11,12 +13,13 @@ export type ProfileData = {
 /** সদস্য বা আবেদনকারীর নিজের তথ্য সম্পাদনার ফর্ম */
 export function ProfileEditor({ p }: { p: ProfileData }) {
   const { t } = useT();
+  const [phone, setPhone] = useState(p.phone);
   return (
     <ActionForm action={updateMyProfile} className="card">
       <b>{t('আমার তথ্য সম্পাদনা', 'Edit my details')}</b>
       <div className="grid g2" style={{ gap: '0 12px', marginTop: 10 }}>
         <label className="f"><span>{t('পূর্ণ নাম *', 'Full name *')}</span><input name="name" defaultValue={p.name} required /></label>
-        <label className="f"><span>{t('মোবাইল নম্বর', 'Mobile number')}</span><input value={p.phone} disabled readOnly aria-describedby="ph-note" /></label>
+        <label className="f"><span>{t('মোবাইল নম্বর', 'Mobile number')}</span><input name="phone" type="tel" inputMode="numeric" required value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
         <label className="f"><span>{t('পিতার নাম', 'Father’s name')}</span><input name="father_name" defaultValue={p.father_name ?? ''} /></label>
         <label className="f"><span>{t('মাতার নাম', 'Mother’s name')}</span><input name="mother_name" defaultValue={p.mother_name ?? ''} /></label>
         <label className="f"><span>{t('এনআইডি / জন্মনিবন্ধন', 'NID / birth certificate no.')}</span><input name="nid" inputMode="numeric" defaultValue={p.nid ?? ''} /></label>
@@ -24,11 +27,14 @@ export function ProfileEditor({ p }: { p: ProfileData }) {
         <label className="f"><span>{t('ইমেইল', 'Email')}</span><input name="email" type="email" autoCapitalize="none" defaultValue={p.email ?? ''} /></label>
         <label className="f"><span>{t('পেশা', 'Occupation')}</span><input name="occupation" defaultValue={p.occupation ?? ''} /></label>
       </div>
-      <p id="ph-note" className="muted small" style={{ marginTop: -4 }}>{t('মোবাইল নম্বর বদলাতে কোষাধ্যক্ষের সাথে যোগাযোগ করুন।', 'To change your mobile number, contact the treasurer.')}</p>
+      {phone.trim() !== p.phone && (
+        <label className="f"><span>{t('নম্বর বদলাতে আপনার পাসওয়ার্ড দিন *', 'Enter your password to change the number *')}</span>
+          <input name="current_password" type="password" autoComplete="current-password" required />
+          <small className="muted">{t('এরপর থেকে নতুন নম্বর দিয়ে লগইন করবেন।', 'You will log in with the new number from now on.')}</small></label>
+      )}
       <label className="f"><span>{t('ঠিকানা', 'Address')}</span><input name="address" defaultValue={p.address ?? ''} /></label>
       <label className="f"><span>{t('নমিনির নাম ও সম্পর্ক', 'Nominee name and relation')}</span><input name="nominee" defaultValue={p.nominee ?? ''} /></label>
-      <label className="f"><span>{t('ছবি', 'Photo')} {p.photo_url ? t('(বদলাতে চাইলে নতুন দিন)', '(choose a new one to replace)') : ''}</span>
-        <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+      <div className="f"><span className="lbl">{t('ছবি', 'Photo')}</span><PhotoInput current={p.photo_url} /></div>
       <Submit pendingText={t('সংরক্ষণ হচ্ছে...', 'Saving...')}>{t('তথ্য সংরক্ষণ করুন', 'Save details')}</Submit>
     </ActionForm>
   );

@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Settings } from '@/lib/types';
+import { pushToUsers } from '@/lib/push';
 
 /* ---------- ইমেইল: Resend API (বিনামূল্যে শুরু করা যায়), না থাকলে SMTP ---------- */
 export const resendConfigured = () => !!process.env.RESEND_API_KEY;
@@ -108,6 +109,8 @@ export async function notify(o: NotifyInput): Promise<{ created: boolean }> {
       if (error.code !== '23505') console.error('[notify]', error.message);
       return { created: false };
     }
+
+    if (userId) await pushToUsers([userId], { title: o.title, body: o.body, url: '/portal', tag: row.id });
 
     let flags = o.settings;
     if (!flags) {

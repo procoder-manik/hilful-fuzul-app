@@ -1,5 +1,6 @@
 'use server';
 import { publicClient } from '@/lib/supabase/public';
+import { pushToStaff } from '@/lib/push';
 import { tooMany } from '@/lib/ratelimit';
 import { errMsg, str, type ActionState } from '@/lib/guard';
 
@@ -12,6 +13,7 @@ export async function sendMessage(_: ActionState, f: FormData): Promise<ActionSt
     if (message.length > 3000) return { error: 'বার্তা ৩০০০ অক্ষরের মধ্যে রাখুন' };
     const { error } = await publicClient().from('contact_messages').insert({ name, phone: str(f, 'phone'), subject: str(f, 'subject'), message });
     if (error) throw error;
+    await pushToStaff(['admin', 'editor', 'treasurer'], { title: 'নতুন বার্তা এসেছে', body: `${name}: ${message}`, url: '/admin/messages' });
     return { ok: 'বার্তা পাঠানো হয়েছে। কমিটি শীঘ্রই আপনার সাথে যোগাযোগ করবে।', ts: Date.now() };
   } catch (e) {
     return { error: errMsg(e) };

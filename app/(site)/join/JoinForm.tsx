@@ -1,4 +1,5 @@
 'use client';
+import { PhotoInput } from '@/components/PhotoInput';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
@@ -67,7 +68,7 @@ export function JoinForm({ fee, payList, payInfo }: { fee: number; payList: PayM
             <input name="pay_trx" disabled={!method || cash} required={!!method && !cash} autoCapitalize="characters" autoComplete="off" maxLength={40} placeholder={!method ? t('আগে মাধ্যম বেছে নিন', 'Choose a method first') : cash ? t('হাতে নগদে লাগবে না', 'Not needed for cash') : t('যেমন: 9K4L2M8P1Q', 'e.g. 9K4L2M8P1Q')} /></label>
         </div>
       </div>
-      <label className="f"><span>{t('ছবি (ঐচ্ছিক, ৩ MB এর কম)', 'Photo (optional, under 3 MB)')}</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+      <label className="f"><span>{t('ছবি (ঐচ্ছিক, ৩ MB এর কম)', 'Photo (optional, under 3 MB)')}</span><PhotoInput current={null} /></label>
       <SignaturePad label={t('স্বাক্ষর (আঙুল বা মাউস দিয়ে)', 'Signature (with finger or mouse)')} />
       <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
       <label className="chk"><input type="checkbox" name="agree" required /> <span>{t('আমি সংগঠনের', 'I have read the organisation’s')} <Link href="/terms">{t('শর্তাবলী', 'terms')}</Link> {t('পড়েছি এবং মেনে চলতে অঙ্গীকার করছি।', 'and promise to follow them.')}</span></label>

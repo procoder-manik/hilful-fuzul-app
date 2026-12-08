@@ -33,6 +33,20 @@ export default async function Reports({ searchParams }: { searchParams: Record<s
         <a className="btn" href="/admin/export/backup?format=xlsx" download>⬇ পুরো ব্যাকআপ (Excel)</a>
       </PageHead>
       <FilterBar base="/admin/reports" range={range} search={false} />
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <b>প্রিন্ট ও এক্সপোর্ট ({range.label})</b>
+          <a className="btn pri sm" href={`/admin/print/report?${rangeQS(range, { kind: 'all' })}`}>🖨 সম্পূর্ণ রিপোর্ট প্রিন্ট / PDF</a>
+        </div>
+        <div className="exp-grid">
+          {['members', 'payments', 'loans', 'repayments', 'donations', 'services'].map((k) => (
+            <div key={k}><b>{DATASETS[k].title}</b><span>
+              <a className="btn sm" href={`/admin/print/report?${rangeQS(range, { kind: k })}`}>প্রিন্ট / PDF</a>
+              <a className="btn sm" href={`/admin/export/${k}?${rangeQS(range, { format: 'xlsx' })}`} download>Excel</a>
+            </span></div>
+          ))}
+        </div>
+      </div>
       <h2 className="h2">টাকার হিসাব</h2>
       <div className="grid g4">
         <Card t="চাঁদা জমা" v={tk(sum(pays))} sub={`${bn(pays.length)}টি জমা, ${bn(uniq(pays, (r) => r.member_id))} জন সদস্য`} href={`/admin/payments?${qs}`} />

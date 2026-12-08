@@ -1,6 +1,8 @@
 'use server';
+import { pushToStaff } from '@/lib/push';
 import { revalidatePath } from 'next/cache';
-import { isValidPassword, normalizeEmail, PASSWORD_HINT } from '@/lib/auth';
+import { createClient as createPlainClient } from '@supabase/supabase-js';
+import { isValidPassword, normalizeEmail, normalizePhone, PASSWORD_HINT, phoneToEmail } from '@/lib/auth';
 import { errMsg, opt, str, type ActionState } from '@/lib/guard';
 import { getSessionProfile } from '@/lib/settings';
 import { getT } from '@/lib/lang';
@@ -29,9 +31,27 @@ export async function updateMyProfile(_: ActionState, f: FormData): Promise<Acti
       const { data: clash } = await admin.from('profiles').select('id').eq('email', email).neq('id', user.id).limit(1).maybeSingle();
       if (clash) return { error: t('এই ইমেইলে অন্য একটি অ্যাকাউন্ট আছে', 'Another account already uses this email') };
     }
+    // মোবাইল নম্বরই লগইনের পরিচয়, তাই বদলাতে পাসওয়ার্ড লাগে
+    const table = profile.member_id ? 'members' : 'applications';
+    const mine = admin.from(table).select('phone');
+    const { data: cur } = await (profile.member_id ? mine.eq('id', profile.member_id) : mine.eq('user_id', user.id).eq('status', 'pending')).maybeSingle();
+    const phone = normalizePhone(str(f, 'phone'));
+    if (!phone) return { error: t('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন', 'Enter a valid 11-digit mobile number') };
+    const phoneChanged = !!cur && phone !== cur.phone;
+    if (phoneChanged) {
+      if (limitKey(`phone:${user.id}`, 5)) return { error: t('অনেকবার চেষ্টা হয়েছে, কিছুক্ষণ পর আবার করুন', 'Too many attempts, try again later') };
+      const check = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error: wrong } = await check.auth.signInWithPassword({ email: user.email!, password: String(f.get('current_password') ?? '') });
+      if (wrong) return { error: t('পাসওয়ার্ড মেলেনি, তাই নম্বর বদলানো হয়নি', 'Wrong password, the number was not changed') };
+      const taken = t('এই নম্বরে অন্য একজন আছেন', 'This number belongs to someone else');
+      const { data: p2 } = await admin.from('profiles').select('id').eq('phone', phone).neq('id', user.id).limit(1).maybeSingle();
+      const q = admin.from('members').select('id').eq('phone', phone);
+      const { data: m2 } = await (profile.member_id ? q.neq('id', profile.member_id) : q).limit(1).maybeSingle();
+      if (p2 || m2) return { error: taken };
+    }
     const photo_url = await uploadMedia(admin, f.get('photo'), 'members');
     const fields = encRow({
-      name, father_name: opt(f, 'father_name'), mother_name: opt(f, 'mother_name'), nid: opt(f, 'nid'), dob: opt(f, 'dob'),
+      name, ...(phoneChanged ? { phone } : {}), father_name: opt(f, 'father_name'), mother_name: opt(f, 'mother_name'), nid: opt(f, 'nid'), dob: opt(f, 'dob'),
       address: opt(f, 'address'), occupation: opt(f, 'occupation'), nominee: opt(f, 'nominee'), email,
       ...(photo_url ? { photo_url } : {}),
     });
@@ -42,8 +62,13 @@ export async function updateMyProfile(_: ActionState, f: FormData): Promise<Acti
       const { error } = await admin.from('applications').update(fields).eq('user_id', user.id).eq('status', 'pending');
       if (error) throw error;
     }
-    const { error: pe } = await admin.from('profiles').update({ full_name: name, email }).eq('id', user.id);
+    const { error: pe } = await admin.from('profiles').update({ full_name: name, email, ...(phoneChanged ? { phone } : {}) }).eq('id', user.id);
     if (pe) throw new Error(/duplicate|unique/i.test(pe.message) ? t('এই ইমেইলে অন্য একটি অ্যাকাউন্ট আছে', 'Another account already uses this email') : pe.message);
+    if (phoneChanged) {
+      // ইমেইল ছাড়া অ্যাকাউন্টের ভেতরের ঠিকানা নম্বর থেকে বানানো; সেটিও বদলাই
+      if (user.email === phoneToEmail(cur!.phone)) await admin.auth.admin.updateUserById(user.id, { email: phoneToEmail(phone)!, email_confirm: true });
+      await admin.from('activity_log').insert({ actor: user.id, action: `${name} নিজের মোবাইল নম্বর বদলেছেন (${cur!.phone} → ${phone})` });
+    }
     revalidatePath('/portal');
     return { ok: t('তথ্য সংরক্ষিত হয়েছে', 'Your details have been saved'), ts: Date.now() };
   } catch (e) {
@@ -64,6 +89,7 @@ export async function claimPayment(_: ActionState, f: FormData): Promise<ActionS
     if (method !== METHODS[4] && trx.length < 4) return { error: t('ট্রানজ্যাকশন আইডি লিখুন', 'Enter the transaction ID') };
     const { error } = await createAdminClient().from('applications').update({ pay_method: method, pay_trx: trx || null, pay_claimed_at: new Date().toISOString() }).eq('user_id', user.id).eq('status', 'pending');
     if (error) throw error;
+    await pushToStaff(['admin', 'treasurer'], { title: 'ভর্তি ফি পাঠানোর কথা জানানো হয়েছে', body: `${profile.full_name ?? 'আবেদনকারী'}: ${method}${trx ? `, ${trx}` : ''}`, url: '/admin/applications' });
     revalidatePath('/portal');
     return { ok: t('জানানোর জন্য ধন্যবাদ। কমিটি মিলিয়ে দেখে যাচাই করবে।', 'Thank you. The committee will check it and verify.'), ts: Date.now() };
   } catch (e) {
