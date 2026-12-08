@@ -16,6 +16,8 @@ Rules:
 
 const BN = /[\u0980-\u09FF]/;
 const mem = new Map<string, string>();
+let aiDownUntil = 0;   // এআই ব্যর্থ হলে কিছুক্ষণ আর চেষ্টা নয়, যাতে পাতা আটকে না থাকে
+const enDigits = (t: string) => t.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
 const key = (lang: string, text: string) => `${lang}:${createHash('sha1').update(text).digest('hex')}`;
 
 /** একবারে এআইকে কতটা পাঠানো হবে */
@@ -56,18 +58,18 @@ export async function translateMany(texts: string[], lang: 'bn' | 'en' = 'en'): 
       todo.slice(i, i + 150).forEach((t, j) => { const r = found.get(ids[i + j]); if (r) { out.set(t, r); mem.set(ids[i + j], r); } });
     }
   }
-  const missing = todo.filter((t) => !out.has(t));
+  const missing = Date.now() < aiDownUntil ? [] : todo.filter((t) => !out.has(t));
   for (let i = 0; i < missing.length;) {
     const batch: string[] = []; let chars = 0;
     while (i < missing.length && batch.length < BATCH_ITEMS && (batch.length === 0 || chars + missing[i].length <= BATCH_CHARS)) { chars += missing[i].length; batch.push(missing[i++]); }
     const res = await callAI(batch);
-    if (!res) continue;                       // ক্যাশ না করে মূল লেখাই থাকবে
+    if (!res) { aiDownUntil = Date.now() + 5 * 60_000; break; }   // ক্যাশ না করে মূল লেখাই থাকবে
     const rows = batch.map((src, j) => ({ id: key(lang, src), lang, source: src, result: res[j] }));
     await admin.from('translations').upsert(rows, { onConflict: 'id' });
     rows.forEach((r, j) => { out.set(batch[j], r.result); mem.set(r.id, r.result); });
   }
   if (mem.size > 4000) mem.clear();
-  return texts.map((t) => out.get(t) ?? t);
+  return texts.map((t) => (t ? enDigits(out.get(t) ?? t) : t));
 }
 
 /** সারির তালিকার নির্দিষ্ট ঘরগুলো বর্তমান ভাষায় (বাংলা হলে কিছুই করে না) */
@@ -84,6 +86,12 @@ export async function translateRows<T extends Record<string, unknown>>(rows: T[]
   });
 }
 
+/** পেজ বিল্ডারের ব্লকের বাংলা লেখাগুলো বর্তমান ভাষায় (_en ঘরে হাতে লেখা ইংরেজি থাকলে সেটিই আগে ব্যবহার হয়) */
+export async function translateProps<T extends { props: Record<string, string> }>(blocks: T[]): Promise<T[]> {
+  const rows = await translateRows(blocks.map((b) => b.props), [...new Set(blocks.flatMap((b) => Object.keys(b.props)))].filter((k) => !k.endsWith('_en')));
+  return blocks.map((b, i) => ({ ...b, props: rows[i] }));
+}
+
 /** ওয়েবসাইটে দেখানো সেটিংসের লেখাগুলো বর্তমান ভাষায় */
 export async function translateSettings(s: Settings): Promise<Settings> {
   if (getLang() === 'bn') return s;
@@ -91,8 +99,8 @@ export async function translateSettings(s: Settings): Promise<Settings> {
     s.org_name, s.short_name ?? '', s.tagline ?? '', s.address ?? '', s.pay_info ?? '', s.quran_info ?? '',
     s.hero?.title ?? '', s.hero?.title2 ?? '', s.hero?.sub ?? '',
     ...s.ticker, ...s.member_terms, ...s.loan_terms,
-    ...s.pay_methods.flatMap((m) => [m.label, m.note]),
-    s.office_hours ?? '',
+    ...s.pay_methods.flatMap((m) => [m.label, m.note, m.number]),
+    s.office_hours ?? '', s.established ?? '',
   ];
   const tr = await translateMany(parts, 'en');
   let i = 0; const next = () => tr[i++];
@@ -103,8 +111,9 @@ export async function translateSettings(s: Settings): Promise<Settings> {
     ...s, org_name, short_name: s.short_name ? short_name : null, tagline: s.tagline ? tagline : null, address: s.address ? address : null,
     pay_info: s.pay_info ? pay_info : null, quran_info: s.quran_info ? quran_info : null, hero,
     ticker: take(s.ticker.length), member_terms: take(s.member_terms.length), loan_terms: take(s.loan_terms.length),
-    pay_methods: s.pay_methods.map((m) => { const [label, note] = take(2); return { ...m, label, note }; }),
-    office_hours: s.office_hours ? take(1)[0] : null,
+    pay_methods: s.pay_methods.map((m) => { const [label, note, number] = take(3); return { ...m, label, note, number }; }),
+    office_hours: s.office_hours ? next() : (next(), null),
+    established: s.established ? next() : null,
   };
 }
 

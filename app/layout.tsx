@@ -5,6 +5,7 @@ import { THEME_SCRIPT } from '@/components/ThemeToggle';
 import { getSiteSettings } from '@/lib/settings';
 import { getLang, getT } from '@/lib/lang';
 import { siteUrl } from '@/lib/schema';
+import { PwaSetup } from '@/components/PwaSetup';
 
 const body = Hind_Siliguri({ subsets: ['bengali', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-body', display: 'swap' });
 const display = Baloo_Da_2({ subsets: ['bengali', 'latin'], weight: ['500', '700', '800'], variable: '--font-display', display: 'swap' });
@@ -26,7 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: '/' },
     openGraph: { type: 'website', locale: getLang() === 'en' ? 'en_US' : 'bn_BD', siteName: s.org_name, title: s.org_name, description: desc, images: s.logo_url ? [s.logo_url] : undefined },
     twitter: { card: 'summary_large_image', title: s.org_name, description: desc },
-    icons: s.logo_url ? { icon: s.logo_url, apple: s.logo_url } : undefined,
+    icons: { icon: s.logo_url || '/icons/icon-192.png', apple: '/icons/apple-180.png' },
+    appleWebApp: { capable: true, title: s.short_name || s.org_name, statusBarStyle: 'default' },
     formatDetection: { telephone: false },
   };
 }
@@ -36,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={getLang()} data-theme="light" data-skin={s.theme?.skin ?? 'mango'} className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
-      <body>{children}</body>
+      <body>{children}<PwaSetup lang={getLang()} /></body>
     </html>
   );
 }

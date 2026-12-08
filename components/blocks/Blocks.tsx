@@ -9,6 +9,7 @@ import { fillTokens } from '@/lib/tokens';
 import { bn as toBn } from '@/lib/fmt';
 import { getT } from '@/lib/lang';
 import { getBooks, getCommittee, getDonations, getEvents, getLoans, getMonthly, getPosts, getPrograms, getStats, upcoming } from '@/lib/public';
+import { translateProps } from '@/lib/translate';
 import { getSiteSettings } from '@/lib/settings';
 import { blockStyle, type Block } from '@/lib/blocks';
 import { getLang } from '@/lib/lang';
@@ -17,7 +18,7 @@ const none = <T,>(v: T) => Promise.resolve(v);
 
 /** ব্লকের তালিকা পর্দায় আঁকে: যে তথ্য লাগে শুধু সেটুকুই ডেটাবেস থেকে আনে। হোমপেজ ও নতুন পেজ দুটোতেই এটি ব্যবহার হয়। */
 export async function Blocks({ blocks, pageTitle, body }: { blocks: Block[]; pageTitle?: string; body?: React.ReactNode }) {
-  const on = blocks.filter((b) => b.on);
+  const on = await translateProps(blocks.filter((b) => b.on));
   const has = (...t: string[]) => on.some((b) => t.includes(b.type));
   const [s, st, monthly, loans, donations, programs, committee, posts, books, events] = await Promise.all([
     getSiteSettings(),

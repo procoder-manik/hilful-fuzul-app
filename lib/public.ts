@@ -23,8 +23,8 @@ const EMPTY_STATS: PublicStats = { total_fund: 0, total_contributions: 0, total_
 
 export const getStats = cache(async () => ((await publicClient().from('v_public_stats').select('*').single()).data as PublicStats) ?? EMPTY_STATS);
 export const getMonthly = cache(async () => ((await publicClient().from('v_monthly_summary').select('*').order('month')).data ?? []) as MonthRow[]);
-export const getLoans = cache(async (limit = 200) => ((await publicClient().from('v_public_loans').select('*').order('issued_on', { ascending: false }).limit(limit)).data ?? []) as PublicLoan[]);
-export const getDonations = cache(async (limit = 200) => ((await publicClient().from('v_public_donations').select('*').order('donated_on', { ascending: false }).limit(limit)).data ?? []) as PublicDonation[]);
+export const getLoans = cache(async (limit = 200) => translateRows(((await publicClient().from('v_public_loans').select('*').order('issued_on', { ascending: false }).limit(limit)).data ?? []) as PublicLoan[], ['borrower']));
+export const getDonations = cache(async (limit = 200) => translateRows(((await publicClient().from('v_public_donations').select('*').order('donated_on', { ascending: false }).limit(limit)).data ?? []) as PublicDonation[], ['donor', 'purpose']));
 export const getPrograms = cache(async () => translateRows(((await publicClient().from('programs').select('*').order('sort')).data ?? []) as Program[], ['title', 'description']));
 export const getCommittee = cache(async () => {
   const c = publicClient();
@@ -34,8 +34,12 @@ export const getCommittee = cache(async () => {
   return translateRows(rows, ['name', 'role', 'duty', 'bio']);
 });
 export const getPosts = cache(async (limit = 30) => translateRows(((await publicClient().from('posts').select('id, title, body, image_url, published_on').eq('is_published', true).order('published_on', { ascending: false }).limit(limit)).data ?? []) as Post[], ['title', 'body']));
-export const getBooks = cache(async () => ((await publicClient().from('v_book_availability').select('*').order('added_on', { ascending: false })).data ?? []) as Book[]);
-export const getEvents = cache(async () => translateRows(((await publicClient().from('events').select('*').order('event_date')).data ?? []) as EventRow[], ['title', 'topic', 'venue', 'chief_guest', 'special_guest', 'presided_by', 'outcome']));
+export const getBooks = cache(async () => translateRows(((await publicClient().from('v_book_availability').select('*').order('added_on', { ascending: false })).data ?? []) as Book[], ['title', 'author', 'category']));
+export const getEvents = cache(async () => {
+  const rows = await translateRows(((await publicClient().from('events').select('*').order('event_date')).data ?? []) as EventRow[], ['title', 'topic', 'event_time', 'venue', 'chief_guest', 'special_guest', 'presided_by', 'outcome']);
+  const tags = await translateRows(rows.map((r) => ({ tag: String(r.design?.tag ?? '') })), ['tag']);   // ব্যানারের ট্যাগ
+  return rows.map((r, i) => (r.design?.tag ? { ...r, design: { ...r.design, tag: tags[i].tag } } : r));
+});
 export const upcoming = (ev: EventRow[]) => ev.filter((e) => e.event_date >= todayBD());
 export const past = (ev: EventRow[]) => ev.filter((e) => e.event_date < todayBD()).reverse();
 export const isNewBook = (b: Book) => b.added_on >= new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
@@ -52,7 +56,7 @@ export type PublicMember = {
  */
 export const getPublicMembers = cache(async (): Promise<PublicMember[] | null> => {
   const v = await publicClient().from('v_public_members').select('*').order('join_date', { ascending: true }).limit(2000);
-  if (!v.error) return (v.data ?? []) as PublicMember[];
+  if (!v.error) return translateRows((v.data ?? []) as PublicMember[], ['name']);
   try {
     const db = createAdminClient();
     const st = await db.from('settings').select('members_page_on, members_show_money').eq('id', 1).single();
@@ -77,7 +81,7 @@ export const getPublicMembers = cache(async (): Promise<PublicMember[] | null> =
     const bk = new Map<string, number>();
     (books.data ?? []).forEach((b) => bk.set(b.member_id as string, (bk.get(b.member_id as string) ?? 0) + 1));
     const now = new Date();
-    return (mq.data ?? []).filter((m) => !(m as { public_hidden?: boolean }).public_hidden).map((m) => {
+    return translateRows((mq.data ?? []).filter((m) => !(m as { public_hidden?: boolean }).public_hidden).map((m) => {
       const j = new Date(m.join_date);
       const p = paid.get(m.id) ?? { sum: 0, months: 0 };
       const l = ln.get(m.id) ?? { n: 0, total: 0, back: 0 };
@@ -87,7 +91,7 @@ export const getPublicMembers = cache(async (): Promise<PublicMember[] | null> =
         monthly_amount: money ? Number(m.monthly_amount) : null, total_paid: money ? p.sum : null, paid_months: p.months,
         loan_count: l.n, loan_total: money ? l.total : null, loan_balance: money ? Math.max(l.total - l.back, 0) : null, books_borrowed: bk.get(m.id) ?? 0, money_visible: money,
       } as PublicMember;
-    });
+    }), ['name']);
   } catch {
     return null;
   }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../Icon';
 import { Logo } from '../Logo';
 import { ThemeToggle } from '../ThemeToggle';
+import { LangToggle } from '../LangToggle';
 import type { HeaderCfg } from '@/lib/layoutcfg';
 import type { MegaBlock, MegaData, MenuNode } from '@/lib/menu';
 
@@ -108,6 +109,7 @@ export function HeaderView({ cfg, org, menu, mega, account, lang, contact, previ
   const actions = (cls: string) => (
     <div className={`top-act ${cls}`}>
       {cfg.ctaOn && <Link className="btn pri sm hv-cta" href={cfg.ctaUrl}>{en ? cfg.ctaLabelEn || cfg.ctaLabel : cfg.ctaLabel}</Link>}
+      <LangToggle className="hv-lang" />
       {cfg.showTheme && <span className="hide-sm"><ThemeToggle /></span>}
       {cfg.showAccount && <Link className={`btn sm ${cfg.ctaOn ? '' : 'pri'}`} href={account.href}><Icon name="user" /> <span className="acct-t">{account.label}</span></Link>}
     </div>

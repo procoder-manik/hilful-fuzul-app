@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { hint } from '@/lib/adminlabels';
 import type { Role } from '@/lib/types';
@@ -8,8 +9,8 @@ import type { Role } from '@/lib/types';
 const ALL: Role[] = ['admin', 'treasurer', 'librarian', 'editor'];
 type Item = { href: string; label: string; icon: string; roles: Role[] };
 /** মূল আইটেম (মোটা, বড়) আর ভাগের ভেতরের আইটেম (ছোট, ভেতরে সরানো); প্রত্যেকটির পাশে মানানসই আইকন */
-const TOP: Item = { href: '/admin', label: 'ড্যাশবোর্ড', icon: 'gauge', roles: ALL };
-const GROUPS: { title: string; icon: string; items: Item[] }[] = [
+export const TOP: Item = { href: '/admin', label: 'ড্যাশবোর্ড', icon: 'gauge', roles: ALL };
+export const GROUPS: { title: string; icon: string; items: Item[] }[] = [
   { title: 'হিসাব-নিকাশ', icon: 'coins', items: [
     { href: '/admin/reports', label: 'রিপোর্ট', icon: 'report', roles: ['admin', 'treasurer'] },
     { href: '/admin/payments', label: 'চাঁদা জমা', icon: 'coins', roles: ['admin', 'treasurer'] },
@@ -46,12 +47,17 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
     { href: '/admin/account', label: 'আমার অ্যাকাউন্ট', icon: 'user', roles: ALL },
   ] },
 ];
-const BOTTOM: Item = { href: '/admin/settings', label: 'সেটিংস', icon: 'gear', roles: ['admin'] };
+export const BOTTOM: Item = { href: '/admin/settings', label: 'সেটিংস', icon: 'gear', roles: ['admin'] };
 const HREFS = [TOP, BOTTOM, ...GROUPS.flatMap((g) => g.items)].map((i) => i.href);
+/** বর্তমান ঠিকানার সাথে সবচেয়ে বেশি মেলে এমন মেনু আইটেম */
+export const activeHref = (path: string) => HREFS.filter((h) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'))).sort((a, b) => b.length - a.length)[0];
 
 export function Sidebar({ role, pending, claimed = 0, unread = 0, unanswered = 0 }: { role: Role; pending: number; claimed?: number; unread?: number; unanswered?: number }) {
   const path = usePathname();
-  const best = HREFS.filter((h) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'))).sort((a, b) => b.length - a.length)[0];
+  const best = activeHref(path);
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  // নতুন পাতায় গেলে সেই পাতার ভাগটি খুলে যায়
+  useEffect(() => { const g = GROUPS.find((x) => x.items.some((i) => i.href === best)); if (g) setClosed((c) => ({ ...c, [g.title]: false })); }, [best]);
   const badge = (h: string) => (h === '/admin/applications' ? pending : h === '/admin/chats' ? unanswered : h === '/admin/messages' ? unread : 0);
   const num = (n: number) => (n > 99 ? '৯৯+' : n.toLocaleString('bn-BD'));
   const tip = (h: string) => (h === '/admin/applications' && pending > 0 ? `${num(pending)}টি আবেদন অপেক্ষমাণ${claimed ? `, এর মধ্যে ${num(claimed)} জন ফি পাঠানোর কথা জানিয়েছেন` : ''}` : h === '/admin/messages' && unread ? `${num(unread)}টি না-পড়া বার্তা` : h === '/admin/chats' && unanswered ? `${num(unanswered)}টি প্রশ্নের উত্তর বট দিতে পারেনি` : undefined);
@@ -69,9 +75,11 @@ export function Sidebar({ role, pending, claimed = 0, unread = 0, unanswered = 0
         const items = g.items.filter((i) => i.roles.includes(role));
         if (!items.length) return null;
         return (
-          <div key={g.title} className="side-g" role="group" aria-label={g.title}>
-            <span className="side-h"><Icon name={g.icon} /><span>{g.title}{hint(g.title) && <small className="en-hint">{hint(g.title)}</small>}</span></span>
-            {items.map((i) => link(i))}
+          <div key={g.title} className={`side-g${closed[g.title] ? ' closed' : ''}`} role="group" aria-label={g.title}>
+            <button type="button" className="side-h" aria-expanded={!closed[g.title]} onClick={() => setClosed((c) => ({ ...c, [g.title]: !c[g.title] }))}>
+              <Icon name={g.icon} /><span>{g.title}{hint(g.title) && <small className="en-hint">{hint(g.title)}</small>}</span><Icon name="down" />
+            </button>
+            <div className="side-items">{items.map((i) => link(i))}</div>
           </div>
         );
       })}

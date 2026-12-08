@@ -15,7 +15,7 @@ export function LangToggle({ className = '' }: { className?: string }) {
   };
   return (
     <div className={`lang ${className}`} role="group" aria-label="ভাষা / Language" aria-busy={pending}>
-      <button type="button" className={lang === 'bn' ? 'on' : ''} onClick={() => pick('bn')} aria-pressed={lang === 'bn'} lang="bn">বাংলা</button>
+      <button type="button" className={lang === 'bn' ? 'on' : ''} onClick={() => pick('bn')} aria-pressed={lang === 'bn'} lang="bn"><span className="l-full">বাংলা</span><span className="l-short">বাং</span></button>
       <button type="button" className={lang === 'en' ? 'on' : ''} onClick={() => pick('en')} aria-pressed={lang === 'en'} lang="en">EN</button>
     </div>
   );

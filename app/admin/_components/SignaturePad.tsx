@@ -1,10 +1,12 @@
 'use client';
+import { useT } from '@/components/LangProvider';
 import { useEffect, useRef, useState } from 'react';
 
 /** আঙুল বা মাউস দিয়ে স্বাক্ষর; ফর্মে hidden input হিসেবে PNG data URL পাঠায় */
 export function SignaturePad({ name = 'signature', label = 'স্বাক্ষর' }: { name?: string; label?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [value, setValue] = useState('');
+  const { t } = useT();
   useEffect(() => {
     const c = canvas.current!;
     const r = c.getBoundingClientRect();
@@ -25,7 +27,7 @@ export function SignaturePad({ name = 'signature', label = 'স্বাক্�
       <span className="lbl">{label}</span>
       <canvas ref={canvas} className="sig" aria-label={label} />
       <input type="hidden" name={name} value={value} />
-      <button type="button" className="btn sm" onClick={clear} style={{ marginTop: 6 }}>মুছুন</button>
+      <button type="button" className="btn sm" onClick={clear} style={{ marginTop: 6 }}>{t('মুছুন', 'Clear')}</button>
     </div>
   );
 }

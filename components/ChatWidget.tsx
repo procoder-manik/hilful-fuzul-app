@@ -77,7 +77,7 @@ export function ChatWidget({ who, name, shortName, enabled }: { who: Who; name: 
       <button className="fab" onClick={() => setOpen((o) => !o)} aria-label={open ? t('চ্যাট বন্ধ করুন', 'Close chat') : t('চ্যাট সহকারী খুলুন', 'Open chat assistant')} aria-expanded={open}>
         <Icon name={open ? 'x' : 'chat'} />
       </button>
-      <div className={`chat${open ? ' open' : ''}`} role="dialog" aria-label="চ্যাট সহকারী" aria-hidden={!open}>
+      <div className={`chat${open ? ' open' : ''}`} role="dialog" aria-label={t('চ্যাট সহকারী', 'Chat assistant')} aria-hidden={!open}>
         <div className="chat-h">
           <div className="logo"><Logo /></div>
           <div>
