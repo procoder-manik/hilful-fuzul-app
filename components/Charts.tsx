@@ -18,7 +18,7 @@ function useFmt() {
 }
 const moneyOpts = (f: ReturnType<typeof useFmt>) => ({
   responsive: true, maintainAspectRatio: false,
-  plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: (c: { dataset: { label?: string }; parsed: { y: number } }) => ` ${c.dataset.label}: ${f.tk(c.parsed.y)}` } } },
+  plugins: { legend: { labels: { usePointStyle: true, boxWidth: 10, boxHeight: 8, padding: 20, font: { size: 13 } } }, tooltip: { callbacks: { label: (c: { dataset: { label?: string }; parsed: { y: number } }) => ` ${c.dataset.label}: ${f.tk(c.parsed.y)}` } } },
   scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v: string | number) => f.bn(Number(v) >= 1000 ? Number(v) / 1000 + f.t('হা', 'k') : v) } } },
 });
 
@@ -74,7 +74,7 @@ export function DonutChart({ labels, values, colors, isMoney, legend = true }: {
   return (
     <div className="chart-box" style={{ height: 230 }}>
       <Doughnut
-        options={{ responsive: true, maintainAspectRatio: false, cutout: legend ? '68%' : '76%', plugins: { legend: { display: legend, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${isMoney ? f.tk(c.parsed) : f.bn(c.parsed)}` } } } }}
+        options={{ responsive: true, maintainAspectRatio: false, cutout: legend ? '68%' : '76%', plugins: { legend: { display: legend, position: 'bottom', labels: { usePointStyle: true, boxWidth: 10, boxHeight: 8, padding: 20, font: { size: 13 } } }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${isMoney ? f.tk(c.parsed) : f.bn(c.parsed)}` } } } }}
         data={{ labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, borderRadius: 8, spacing: 3 }] }}
       />
     </div>

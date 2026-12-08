@@ -1020,9 +1020,6 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:color-mix(in srgb
 .legend{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
 .legend li{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--surface2)}
 .legend i{width:10px;height:10px;border-radius:50%}.legend b{margin-left:auto}
-.insight{border-radius:var(--radius);padding:18px}
-.insight p{margin:12px 0;font-weight:600;font-size:1.05rem;line-height:1.55}
-.insight .btn{background:#fff;color:#0e5a43;padding:8px 16px;font-size:.88rem}
 .todo{display:flex;align-items:center;gap:10px;padding:8px;margin:0 -8px;border-radius:14px;text-decoration:none}
 .todo:hover{background:var(--surface2)}
 .todo-t{flex:1;min-width:0;font-weight:500;font-size:.92rem}
@@ -1041,6 +1038,48 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:color-mix(in srgb
 .tex .dstat-top>span{color:inherit}
 .doc ol.terms{columns:2;column-gap:28px;font-size:11px;line-height:1.45}
 .doc ol.terms li{break-inside:avoid}
+
+/* ড্যাশবোর্ড: বড় পরিষ্কার লেখা, বেশি ফাঁকা জায়গা */
+.dash .phead{margin-bottom:22px}
+.dash .phead h1{font-size:2rem;font-weight:800;line-height:1.35}
+.dash .dstat-row,.dash .dash-grid,.dash .dash-half{gap:20px}
+.dash .dash-grid,.dash .dash-half{margin-top:20px}
+.dash .card{padding:22px}
+.dash .chead{align-items:center;margin-bottom:16px}
+.dash .chead h2{font-size:1.25rem;font-weight:800;color:var(--text)}
+.dash .dstat{padding:22px;gap:8px}
+.dash .dstat-top{justify-content:space-between;font-size:1.02rem;font-weight:600}
+.dash .dstat-val b{font:800 2.2rem/1.3 var(--fd);letter-spacing:-.01em}
+.dash .dstat p{font-size:.95rem}
+.dash .dstat p strong{color:var(--text);font-weight:700}
+.dash .dstat.tex p strong{color:#fff}
+.dash-todo{margin-top:24px}
+.dash-todo h2{font-size:1.25rem;font-weight:800;margin:0 0 12px}
+.todo-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.todo-tile{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;text-decoration:none;background:var(--surface);border:1px solid var(--hair);border-left:5px solid var(--tone);box-shadow:var(--shadow);font-weight:600;line-height:1.45}
+.todo-tile b{font:800 1.9rem/1.2 var(--fd);color:var(--tone)}
+.todo-tile:hover{background:color-mix(in srgb,var(--tone) 7%,var(--surface))}
+.dlist{list-style:none;margin:0;padding:0}
+.dlist li+li{border-top:1px solid var(--hair)}
+.dlist a{display:flex;align-items:center;gap:14px;padding:12px 0;text-decoration:none}
+.dlist a:hover b{color:var(--acc)}
+[data-theme="dark"] .dlist a:hover b{color:var(--acc2)}
+.dl-t,.dl-r{display:flex;flex-direction:column;line-height:1.5;min-width:0}
+.dl-t{flex:1}.dl-r{align-items:flex-end}
+.dl-t>b{font-size:1.02rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlist small{font-size:.86rem;color:var(--muted)}
+.dlist .amt-in,.dlist .amt-out{font:700 1.08rem var(--fd);white-space:nowrap;font-variant-numeric:tabular-nums}
+.av-i{font:800 1.05rem var(--fd);border-radius:50%}
+.dash .legend{font-size:1rem}
+.dash .legend b,.dash .donut-mid b{font-family:var(--fd)}
+.dash .donut-mid b{font-size:1.55rem;font-weight:800}
+.dash .timeline li{font-size:.98rem}
+.dash-roles{margin-top:20px}
+.role-row{display:flex;flex-wrap:wrap;gap:14px 36px}
+.role-row div{display:flex;align-items:baseline;gap:8px}
+.role-row b{font:800 1.6rem var(--fd);color:var(--acc)}
+[data-theme="dark"] .role-row b{color:var(--acc2)}
+@media (max-width:520px){.dash .phead h1{font-size:1.6rem}.dash .dstat-row{gap:10px}.dash .dstat{padding:14px}.dash .dstat-val b{font-size:1.5rem}.dash .dstat-top{font-size:.88rem}.dash .dstat p{font-size:.8rem}.dash .card{padding:16px}.todo-row{grid-template-columns:repeat(2,minmax(0,1fr))}.todo-tile{padding:12px;gap:10px;font-size:.88rem}}
 
 /* ---------- অ্যাপ হিসেবে ইনস্টল (PWA) ---------- */
 .pwa{position:fixed;left:16px;bottom:16px;z-index:90;width:min(360px,calc(100vw - 32px));display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--radius);box-shadow:0 24px 60px -20px rgba(0,0,0,.35);animation:rise .3s ease both}
@@ -1131,3 +1170,4 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:color-mix(in srgb
 .hv-dark .hv-lang button:not(.on),.hv-util-act .hv-lang button:not(.on){color:inherit}
 @media (max-width:620px){.hv-lang .l-full{display:none}.hv-lang .l-short{display:inline}.hv-lang button{padding:4px 8px}}
 @media (max-width:480px){.hv .hv-cta{display:none}}
+.dash-third{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
