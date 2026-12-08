@@ -41,6 +41,22 @@ export function CollectionChart({ labels, collected, loaned, repaid }: { labels:
   );
 }
 
+export function FlowChart({ labels, collected, loaned, repaid }: { labels: string[]; collected: number[]; loaned: number[]; repaid: number[] }) {
+  const f = useFmt();
+  const line = (label: string, data: number[], color: string, fill: boolean) => ({
+    label, data, borderColor: color, backgroundColor: fill ? 'rgba(14,90,67,.10)' : color, fill, cubicInterpolationMode: 'monotone' as const, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5,
+  });
+  const o = moneyOpts(f);
+  return (
+    <div className="chart-box">
+      <Line
+        options={{ ...o, interaction: { mode: 'index', intersect: false }, scales: { ...o.scales, y: { ...o.scales.y, beginAtZero: true, border: { display: false }, grid: { color: 'rgba(120,140,130,.14)' } } } } as never}
+        data={{ labels, datasets: [line(f.t('সংগ্রহ', 'Collected'), collected, ACC, true), line(f.t('ঋণ বিতরণ', 'Loans given'), loaned, GOLD, false), line(f.t('ঋণ ফেরত', 'Repaid'), repaid, BLUE, false)] }}
+      />
+    </div>
+  );
+}
+
 export function MembersChart({ labels, members }: { labels: string[]; members: number[] }) {
   const f = useFmt();
   return (
@@ -53,13 +69,13 @@ export function MembersChart({ labels, members }: { labels: string[]; members: n
   );
 }
 
-export function DonutChart({ labels, values, colors, isMoney }: { labels: string[]; values: number[]; colors: string[]; isMoney?: boolean }) {
+export function DonutChart({ labels, values, colors, isMoney, legend = true }: { labels: string[]; values: number[]; colors: string[]; isMoney?: boolean; legend?: boolean }) {
   const f = useFmt();
   return (
     <div className="chart-box" style={{ height: 230 }}>
       <Doughnut
-        options={{ responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${isMoney ? f.tk(c.parsed) : f.bn(c.parsed)}` } } } }}
-        data={{ labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] }}
+        options={{ responsive: true, maintainAspectRatio: false, cutout: legend ? '68%' : '76%', plugins: { legend: { display: legend, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${isMoney ? f.tk(c.parsed) : f.bn(c.parsed)}` } } } }}
+        data={{ labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, borderRadius: 8, spacing: 3 }] }}
       />
     </div>
   );
