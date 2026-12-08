@@ -1,5 +1,5 @@
 -- =============================================================
--- হিলফুল ফুজুল পাঠাগার ও যুব সংঘ : ডেটাবেস (ধাপ ১)
+-- পুনর্ভবা হিলফুল ফুজুল যুব সংঘ ও পাঠাগার : ডেটাবেস (ধাপ ১)
 -- Supabase > SQL Editor এ পুরোটা পেস্ট করে Run চাপুন
 -- =============================================================
 create extension if not exists pgcrypto;
@@ -14,7 +14,7 @@ do $$ begin create type user_role     as enum ('member','treasurer','librarian',
 -- ---------- settings (একটি মাত্র সারি, অ্যাডমিন থেকে সব বদলানো যাবে) ----------
 create table if not exists settings (
   id            int primary key default 1 check (id = 1),
-  org_name      text not null default 'হিলফুল ফুজুল পাঠাগার ও যুব সংঘ',
+  org_name      text not null default 'পুনর্ভবা হিলফুল ফুজুল যুব সংঘ ও পাঠাগার',
   short_name    text default 'হিলফুল ফুজুল',
   tagline       text default 'পাঠাগার, করজে হাসানা ও সমাজসেবা',
   established   text default '২০১৮',
